@@ -68,7 +68,7 @@ test('status columns reject values the services never write', { skip }, async ()
       pool.query("INSERT INTO sources(id,workspace_id,name,type,status) VALUES ($1,$2,'x','pdf','error')", [id(), w]),
       (e) => e.code === '23514' && /sources_status_check/.test(e.constraint));
     await assert.rejects(
-      pool.query("INSERT INTO agent_runs(id,workspace_id,agent_type,status) VALUES ($1,$2,'study_coach','running')", [id(), w]),
+      pool.query("INSERT INTO agent_runs(id,workspace_id,agent_type,status) VALUES ($1,$2,'study_coach','queued')", [id(), w]),
       (e) => e.code === '23514' && /agent_runs_status_check/.test(e.constraint));
   } finally { await cleanup(); }
 });
