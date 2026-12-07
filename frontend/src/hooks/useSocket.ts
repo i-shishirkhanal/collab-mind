@@ -35,6 +35,8 @@ export const useSocket = (workspaceId?: string) => {
       timeout: 5000,
     });
     socketRef.current = socket;
+    // The socket is an external system created here; consumers need it as soon as it exists.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setSocketInstance(socket);
 
     socket.on('connect', () => {
