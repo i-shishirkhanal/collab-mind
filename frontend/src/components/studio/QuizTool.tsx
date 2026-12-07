@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, ChevronDown, ChevronUp } from "lucide-react";
 import { generateQuiz, getLatestStudio } from "@/lib/api";
+import { studioErrorMessage } from "@/lib/studio";
 import { QuizQuestion } from "@/types";
 
 export function QuizTool({ workspaceId }: { workspaceId: string }) {
@@ -13,6 +14,7 @@ export function QuizTool({ workspaceId }: { workspaceId: string }) {
   const [difficulty, setDifficulty] = useState("medium");
   const [count, setCount] = useState(5);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
 
@@ -33,6 +35,7 @@ export function QuizTool({ workspaceId }: { workspaceId: string }) {
 
   const handleGenerate = async () => {
     if (!topic) return;
+    setError(null);
     setLoading(true);
     try {
       const data = await generateQuiz(workspaceId, topic, difficulty, count);
@@ -40,6 +43,7 @@ export function QuizTool({ workspaceId }: { workspaceId: string }) {
       setRevealed({});
     } catch (err) {
       console.error(err);
+      setError(studioErrorMessage(err, "The quiz could not be generated. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -100,6 +104,12 @@ export function QuizTool({ workspaceId }: { workspaceId: string }) {
           </Button>
         </div>
       </div>
+
+      {error && !loading && (
+        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
+          {error}
+        </div>
+      )}
 
       {loading && (
         <div className="space-y-4 animate-pulse">
