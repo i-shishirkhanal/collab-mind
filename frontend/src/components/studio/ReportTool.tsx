@@ -6,11 +6,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Plus, X, Download } from "lucide-react";
 import { generateReport, getLatestStudio } from "@/lib/api";
+import { reportMarkdown, studioErrorMessage } from "@/lib/studio";
 
 export function ReportTool({ workspaceId }: { workspaceId: string }) {
   const [title, setTitle] = useState("");
   const [points, setPoints] = useState<string[]>([""]);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [reportText, setReportText] = useState<string | null>(null);
 
   // Show the last saved report again after a refresh.
@@ -19,7 +21,7 @@ export function ReportTool({ workspaceId }: { workspaceId: string }) {
     getLatestStudio(workspaceId, "report")
       .then(({ output }) => {
         if (cancelled || !output?.content) return;
-        setReportText(output.content.markdown || output.content.content || "");
+        setReportText(reportMarkdown(output.content));
         if (typeof output.params?.title === "string") setTitle(output.params.title);
         const pts = Array.isArray(output.params?.outline_points)
           ? output.params.outline_points.filter((p: unknown) => typeof p === "string")
@@ -43,12 +45,16 @@ export function ReportTool({ workspaceId }: { workspaceId: string }) {
 
   const handleGenerate = async () => {
     if (!title || !points[0]) return;
+    setError(null);
     setLoading(true);
     try {
       const data = await generateReport(workspaceId, title, points.filter(p => p.trim() !== ""));
-      setReportText(data.markdown || data.content || "");
+      const text = reportMarkdown(data);
+      if (!text) throw new Error("The model returned an empty report. Please try again.");
+      setReportText(text);
     } catch (err) {
       console.error(err);
+      setError(studioErrorMessage(err, "The report could not be generated. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -118,6 +124,12 @@ export function ReportTool({ workspaceId }: { workspaceId: string }) {
           </Button>
         </div>
       </div>
+
+      {error && !loading && (
+        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
+          {error}
+        </div>
+      )}
 
       {loading && (
         <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 flex flex-col items-center justify-center min-h-[200px] text-slate-400 animate-pulse">

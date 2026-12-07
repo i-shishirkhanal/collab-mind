@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, Zap, CheckCircle2, Circle } from "lucide-react";
 import { triggerStudyCoach, getAgentStatus, approveAgent, getLatestAgentRun } from "@/lib/api";
+import { studioErrorMessage } from "@/lib/studio";
 
 type AgentStatus = 'analyzing' | 'planning' | 'awaiting_approval' | 'generating' | 'done' | 'failed';
 
@@ -20,6 +21,7 @@ export function AgentTool({ workspaceId }: { workspaceId: string }) {
   const [status, setStatus] = useState<AgentStatus | null>(null);
   const [plan, setPlan] = useState<unknown>(null);
   const [materials, setMaterials] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Pick up the workspace's latest run again after a refresh (finished, or still in progress).
   useEffect(() => {
@@ -44,6 +46,7 @@ export function AgentTool({ workspaceId }: { workspaceId: string }) {
   const startAgent = async () => {
     if (!goal) return;
     setStatus("analyzing");
+    setError(null);
     setPlan(null);
     setMaterials(null);
     try {
@@ -51,17 +54,21 @@ export function AgentTool({ workspaceId }: { workspaceId: string }) {
       setRunId(run_id);
     } catch (err) {
       console.error(err);
+      setError(studioErrorMessage(err, "The study coach could not be started."));
       setStatus("failed");
     }
   };
 
   const handleApprove = async () => {
     if (!runId) return;
+    setError(null);
     try {
       setStatus("generating"); // optimistically jump
       await approveAgent(workspaceId, runId);
     } catch (err) {
       console.error(err);
+      setError(studioErrorMessage(err, "The plan could not be approved."));
+      setStatus("awaiting_approval");
     }
   };
 
@@ -144,7 +151,11 @@ export function AgentTool({ workspaceId }: { workspaceId: string }) {
             {status !== null && status !== "done" && status !== "failed" ? "Agent is Running" : "Deploy Coach"}
           </Button>
 
-          {status === "failed" && <p className="text-red-400 text-sm mt-2">Agent run failed to execute.</p>}
+          {(error || status === "failed") && (
+            <p role="alert" className="text-red-400 text-sm mt-2">
+              {error ?? "The study coach run failed. Please try again; the AI model service may be unavailable."}
+            </p>
+          )}
         </div>
       </div>
 

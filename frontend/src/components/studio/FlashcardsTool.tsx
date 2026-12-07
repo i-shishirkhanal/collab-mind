@@ -6,12 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2 } from "lucide-react";
 import { generateFlashcards, getLatestStudio } from "@/lib/api";
+import { studioErrorMessage } from "@/lib/studio";
 import { Flashcard } from "@/types";
 
 export function FlashcardsTool({ workspaceId }: { workspaceId: string }) {
   const [topic, setTopic] = useState("");
   const [count, setCount] = useState(10);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [cards, setCards] = useState<Flashcard[]>([]);
   const [flipped, setFlipped] = useState<Record<number, boolean>>({});
 
@@ -31,6 +33,7 @@ export function FlashcardsTool({ workspaceId }: { workspaceId: string }) {
 
   const handleGenerate = async () => {
     if (!workspaceId) return;
+    setError(null);
     setLoading(true);
     try {
       const data = await generateFlashcards(workspaceId, topic, count);
@@ -38,6 +41,7 @@ export function FlashcardsTool({ workspaceId }: { workspaceId: string }) {
       setFlipped({});
     } catch (err) {
       console.error(err);
+      setError(studioErrorMessage(err, "The flashcards could not be generated. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -87,6 +91,12 @@ export function FlashcardsTool({ workspaceId }: { workspaceId: string }) {
           </Button>
         </div>
       </div>
+
+      {error && !loading && (
+        <div role="alert" className="rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-2.5 text-sm text-red-300">
+          {error}
+        </div>
+      )}
 
       {loading && (
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-6 animate-pulse">
